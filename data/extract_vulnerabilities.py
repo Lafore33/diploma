@@ -7,7 +7,7 @@ def get_advisories(name: str, version: str, system: str = "PYPI") -> list:
     url = (f"https://api.deps.dev/v3/systems/{system}/packages/"
            f"{quote(name, safe='')}/versions/{quote(version, safe='')}")
     r = requests.get(url, timeout=30)
-    r.raise_for_status()  # added: otherwise a failed request looks like "no vulnerabilities"
+    r.raise_for_status()
     advisory_ids = [a["id"] for a in r.json().get("advisoryKeys", [])]
     advisories = [get_advisory(a_id) for a_id in advisory_ids]
     return advisories
@@ -16,8 +16,6 @@ def get_advisories(name: str, version: str, system: str = "PYPI") -> list:
 def get_advisory(advisory_id: str) -> dict:
     r = requests.get(f"https://api.deps.dev/v3/advisories/{advisory_id}")
     if r.status_code == 404:
-        # deps.dev lists this id on the package version but has no record for it.
-        # Build the same shape from OSV so the advisory is not lost.
         print(f"deps.dev has no record for {advisory_id}, falling back to OSV")
         osv = get_osv(advisory_id)
         if osv is None:

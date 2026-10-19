@@ -1,7 +1,8 @@
 import json
 from generate_locks import APPS
-from extract_dependencies import parse_lock_file, get_requirements
+from extract_dependencies import parse_lock_file
 from extract_vulnerabilities import get_advisories, build_canonical_map, get_fixed_versions, get_osv
+from collections import defaultdict
 
 adv_cache = {}
 
@@ -22,15 +23,14 @@ def process_package(package: tuple[str, str]) -> tuple:
 
 def main():
 
-    # print(get_requirements('clickclick', '20.10.2'))
-    # return
-
-    all_pkgs, all_edges, all_links, all_errors, apps = {}, set(), set(), [], set()
+    all_pkgs, all_links, all_errors, apps = {}, set(), [], set()
+    edge_apps = defaultdict(set)
     for name, ver in APPS:
         root, pk, ed, ln, er = process_package((name, ver))
         apps.add(root)
         all_pkgs.update(pk)
-        all_edges |= ed
+        for edge in ed:
+            edge_apps[edge].add(root)
         all_links |= ln
         all_errors += er
 
@@ -72,7 +72,8 @@ def main():
     graph = {
         'packages': [{'id': p, 'name': n, 'version': v, 'is_application': p in apps}
                      for p, (n, v) in sorted(all_pkgs.items())],
-        'depends_on': [{'source': s, 'target': t, 'requirement': r} for s, t, r in sorted(all_edges)],
+        'depends_on': [{'source': s, 'target': t, 'requirement': r, 'resolved_in': sorted(a)}
+                       for (s, t, r), a in sorted(edge_apps.items())],
         'vulnerabilities': list(vulnerabilities.values()),
         'affected_by': list(affected_by.values()),
         'errors': all_errors,

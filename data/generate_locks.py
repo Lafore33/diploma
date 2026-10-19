@@ -6,9 +6,8 @@ APPS_DIR = ROOT / 'apps'
 LOCKS_DIR = ROOT / 'locks'
 
 FREEZE_DATE = '2023-12-15T00:00:00Z'
-PYTHON_VERSION = '3.12'
+PYTHON_VERSION = '3.10'
 PYTHON_PLATFORM = 'macos'
-# Application set. New apps are pinned to the highest stable release before FREEZE_DATE.
 APPS = [
     ('ansible-core', '2.16.0'),
     ('ansible', '9.1.0'),
