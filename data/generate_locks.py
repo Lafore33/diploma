@@ -1,13 +1,6 @@
 import subprocess
-from pathlib import Path
+from config import APPS_DIR, LOCKS_DIR, DATA_DIR, PYTHON_VERSION, PYTHON_PLATFORM, FREEZE_DATE
 
-ROOT = Path(__file__).resolve().parent.parent
-APPS_DIR = ROOT / 'apps'
-LOCKS_DIR = ROOT / 'locks'
-
-FREEZE_DATE = '2023-12-15T00:00:00Z'
-PYTHON_VERSION = '3.10'
-PYTHON_PLATFORM = 'macos'
 APPS = [
     ('ansible-core', '2.16.0'),
     ('ansible', '9.1.0'),
@@ -36,12 +29,12 @@ def compile_lock(name: str, version: str) -> None:
     in_path = APPS_DIR / f"{name}.in"
     in_path.write_text(f"{name}=={version}\n")
     subprocess.run(
-        ['uv', 'pip', 'compile', in_path.relative_to(ROOT),
+        ['uv', 'pip', 'compile', in_path.relative_to(DATA_DIR),
          '--exclude-newer', FREEZE_DATE,
          '--python-version', PYTHON_VERSION,
          '--python-platform', PYTHON_PLATFORM,
-         '-o', (LOCKS_DIR / f"{name}.txt").relative_to(ROOT)],
-        cwd=ROOT, check=True,
+         '-o', (LOCKS_DIR / f"{name}.txt").relative_to(DATA_DIR)],
+        cwd=DATA_DIR, check=True,
     )
 
 

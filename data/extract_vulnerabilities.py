@@ -1,20 +1,20 @@
 import requests
+from functools import cache
 from urllib.parse import quote
+from extract_dependencies import normalize_name, depsdev_version_url, DEPS_DEV
+from packaging.version import Version, InvalidVersion
 
 CANONICAL_NAME = 'GHSA'
 
-def get_advisories(name: str, version: str, system: str = "PYPI") -> list:
-    url = (f"https://api.deps.dev/v3/systems/{system}/packages/"
-           f"{quote(name, safe='')}/versions/{quote(version, safe='')}")
-    r = requests.get(url, timeout=30)
+@cache
+def get_advisories(name: str, version: str, system: str = "PYPI") -> tuple[dict, ...]:
+    r = requests.get(depsdev_version_url(name, version, system), timeout=30)
     r.raise_for_status()
-    advisory_ids = [a["id"] for a in r.json().get("advisoryKeys", [])]
-    advisories = [get_advisory(a_id) for a_id in advisory_ids]
-    return advisories
+    return tuple(get_advisory(a["id"]) for a in r.json().get("advisoryKeys", []))
 
-
+@cache
 def get_advisory(advisory_id: str) -> dict:
-    r = requests.get(f"https://api.deps.dev/v3/advisories/{advisory_id}")
+    r = requests.get(f"{DEPS_DEV}/advisories/{quote(advisory_id, safe='')}", timeout=30)
     if r.status_code == 404:
         print(f"deps.dev has no record for {advisory_id}, falling back to OSV")
         osv = get_osv(advisory_id)
@@ -30,7 +30,7 @@ def get_advisory(advisory_id: str) -> dict:
     r.raise_for_status()
     return r.json()
 
-
+@cache
 def get_osv(vuln_id: str):
     r = requests.get(f"https://api.osv.dev/v1/vulns/{quote(vuln_id, safe='')}", timeout=30)
     if r.status_code == 404:
@@ -69,15 +69,23 @@ def build_canonical_map(advisories: dict) -> tuple:
     return canonical, members
 
 
-def get_fixed_versions(osv: dict, package_name: str) -> list:
-    """Fixed versions that OSV lists for this package. Empty list = no known fix."""
-    norm = lambda s: s.lower().replace('_', '-')
+def get_fixed_versions(osv: dict | None, package_name: str) -> list[str]:
+    """Versions of this PyPI package that OSV lists as fixing the vulnerability."""
     fixed = set()
     for affected in (osv or {}).get('affected', []):
-        if norm(affected.get('package', {}).get('name', '')) != norm(package_name):
+        pkg = affected.get('package', {})
+        if pkg.get('ecosystem') != 'PyPI' or normalize_name(pkg.get('name', '')) != package_name:
             continue
         for rng in affected.get('ranges', []):
-            for event in rng.get('events', []):
-                if 'fixed' in event:
-                    fixed.add(event['fixed'])
-    return sorted(fixed)
+            if rng.get('type') != 'ECOSYSTEM':
+                continue
+            fixed.update(e['fixed'] for e in rng.get('events', []) if 'fixed' in e)
+    return sorted(fixed, key=_version_key)
+
+
+def _version_key(v: str):
+    """Sort by real version order (2.9 before 2.10); anything unparsable goes last."""
+    try:
+        return 0, Version(v)
+    except InvalidVersion:
+        return 1, v
