@@ -1,0 +1,56 @@
+{
+  "version": "1",
+  "pip_version": "26.2.2",
+  "install": [
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/d7/fd/f1ce046ddaeffa5073f87d7800c27ad2c8e543e924a8418675c64aea6a14/mattermostwrapper-2.2.tar.gz",
+        "archive_info": {
+          "hashes": {
+            "sha256": "df17c4224b15c54d959addb12e83e3f1ada34bdb1fbed1048b7b9900d9cff53e"
+          },
+          "hash": "sha256=df17c4224b15c54d959addb12e83e3f1ada34bdb1fbed1048b7b9900d9cff53e"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "mattermostwrapper",
+        "version": "2.2",
+        "dynamic": [
+          "author",
+          "author-email",
+          "download-url",
+          "home-page",
+          "license",
+          "requires-dist",
+          "summary"
+        ],
+        "summary": "A mattermost api v4 wrapper to interact with api",
+        "home_page": "https://github.com/btotharye/mattermostwrapper.git",
+        "download_url": "https://github.com/btotharye/mattermostwrapper/archive/2.2.tar.gz",
+        "author": "Brian Hopkins",
+        "author_email": "btotharye@gmail.com",
+        "license": "MIT",
+        "requires_dist": [
+          "requests"
+        ]
+      }
+    }
+  ],
+  "environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.10.19",
+    "os_name": "posix",
+    "platform_machine": "arm64",
+    "platform_release": "27.0.0",
+    "platform_system": "Darwin",
+    "platform_version": "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:48 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6041",
+    "python_full_version": "3.10.19",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.10",
+    "sys_platform": "darwin"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "version": "1",
+  "pip_version": "26.2.2",
+  "install": [
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/94/ed/3b9a10605163f48517931083aee8364d4d6d3bb1aa9b75eb0a4a5e9fbfc1/fire-0.5.0.tar.gz",
+        "archive_info": {
+          "hashes": {
+            "sha256": "a6b0d49e98c8963910021f92bba66f65ab440da2982b78eb1bbf95a0a34aacc6"
+          },
+          "hash": "sha256=a6b0d49e98c8963910021f92bba66f65ab440da2982b78eb1bbf95a0a34aacc6"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "fire",
+        "version": "0.5.0",
+        "dynamic": [
+          "author",
+          "author-email",
+          "classifier",
+          "description",
+          "home-page",
+          "keywords",
+          "license",
+          "license-file",
+          "requires-dist",
+          "summary"
+        ],
+        "summary": "A library for automatically generating command line interfaces.",
+        "keywords": [
+          "command",
+          "line",
+          "interface",
+          "cli",
+          "python",
+          "fire",
+          "interactive",
+          "bash",
+          "tool"
+        ],
+        "home_page": "https://github.com/google/python-fire",
+        "author": "David Bieber",
+        "author_email": "dbieber@google.com",
+        "license": "Apache Software License",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Development Status :: 4 - Beta",
+          "Intended Audience :: Developers",
+          "Topic :: Software Development :: Libraries :: Python Modules",
+          "License :: OSI Approved :: Apache Software License",
+          "Programming Language :: Python",
+          "Programming Language :: Python :: 2",
+          "Programming Language :: Python :: 2.7",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.5",
+          "Programming Language :: Python :: 3.6",
+          "Programming Language :: Python :: 3.7",
+          "Programming Language :: Python :: 3.8",
+          "Programming Language :: Python :: 3.9",
+          "Operating System :: OS Independent",
+          "Operating System :: POSIX",
+          "Operating System :: MacOS",
+          "Operating System :: Unix"
+        ],
+        "requires_dist": [
+          "six",
+          "termcolor",
+          "enum34; python_version < \"3.4\""
+        ],
+        "description": "Python Fire is a library for automatically generating command line interfaces\n(CLIs) with a single line of code.\n\nIt will turn any Python module, class, object, function, etc. (any Python\ncomponent will work!) into a CLI. It's called Fire because when you call Fire(),\nit fires off your command.\n"
+      }
+    }
+  ],
+  "environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.10.19",
+    "os_name": "posix",
+    "platform_machine": "arm64",
+    "platform_release": "27.0.0",
+    "platform_system": "Darwin",
+    "platform_version": "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:48 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6041",
+    "python_full_version": "3.10.19",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.10",
+    "sys_platform": "darwin"
+  }
+}

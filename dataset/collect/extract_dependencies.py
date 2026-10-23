@@ -5,7 +5,7 @@ from functools import cache
 from urllib.parse import quote
 from packaging.markers import Marker
 from packaging.requirements import Requirement
-from config import LOCKS_DIR, PIP_REPORTS_DIR, PYTHON_VERSION, MARKER_ENV
+from dataset.config import LOCKS_DIR, PIP_REPORTS_DIR, PYTHON_VERSION, MARKER_ENV
 
 LOCKED_PACKAGE_RE = re.compile(r'^([A-Za-z0-9_.-]+)==([^\s;#]+)')
 EXTRA_RE = re.compile(r'''extra\s*==\s*['"]([^'"]+)['"]''')

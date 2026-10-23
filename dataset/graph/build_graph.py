@@ -1,9 +1,8 @@
 import json
-from config import GRAPH_PATH
-from generate_locks import APPS
 from collections import defaultdict
-from extract_dependencies import parse_lock_file
-from extract_vulnerabilities import get_advisories, build_canonical_map, get_fixed_versions, get_osv
+from dataset.config import APPS, GRAPH_PATH
+from dataset.collect.extract_dependencies import parse_lock_file
+from dataset.collect.extract_vulnerabilities import get_advisories, build_canonical_map, get_fixed_versions, get_osv
 
 SEVERITY_MAP = {'MEDIUM': 'MODERATE'}
 

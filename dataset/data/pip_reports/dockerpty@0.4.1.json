@@ -1,0 +1,79 @@
+{
+  "version": "1",
+  "pip_version": "26.2.2",
+  "install": [
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/8d/ee/e9ecce4c32204a6738e0a5d5883d3413794d7498fe8b06f44becc028d3ba/dockerpty-0.4.1.tar.gz",
+        "archive_info": {
+          "hashes": {
+            "sha256": "69a9d69d573a0daa31bcd1c0774eeed5c15c295fe719c61aca550ed1393156ce"
+          },
+          "hash": "sha256=69a9d69d573a0daa31bcd1c0774eeed5c15c295fe719c61aca550ed1393156ce"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "dockerpty",
+        "version": "0.4.1",
+        "dynamic": [
+          "author",
+          "author-email",
+          "classifier",
+          "description",
+          "home-page",
+          "keywords",
+          "license",
+          "license-file",
+          "requires-dist",
+          "summary"
+        ],
+        "summary": "Python library to use the pseudo-tty of a docker container",
+        "keywords": [
+          "docker",
+          "tty",
+          "pty",
+          "terminal"
+        ],
+        "home_page": "https://github.com/d11wtq/dockerpty",
+        "author": "Chris Corbyn",
+        "author_email": "chris@w3style.co.uk",
+        "license": "Apache 2.0",
+        "license_file": [
+          "LICENSE.txt"
+        ],
+        "classifier": [
+          "Development Status :: 4 - Beta",
+          "License :: OSI Approved :: Apache Software License",
+          "Programming Language :: Python",
+          "Environment :: Console",
+          "Intended Audience :: Developers",
+          "Topic :: Terminals",
+          "Topic :: Terminals :: Terminal Emulators/X Terminals",
+          "Topic :: Software Development :: Libraries",
+          "Topic :: Software Development :: Libraries :: Python Modules"
+        ],
+        "requires_dist": [
+          "six>=1.3.0"
+        ],
+        "description": "# Docker PTY\n\nProvides the functionality needed to operate the pseudo-tty (PTY) allocated to\na docker container, using the Python client.\n\n[![Build Status](https://travis-ci.org/d11wtq/dockerpty.svg?branch=master)]\n(https://travis-ci.org/d11wtq/dockerpty)\n\n## Installation\n\nVia pip:\n\n```\npip install dockerpty\n```\n\nDependencies:\n\n  * docker-py>=0.3.2\n\nHowever, this library does not explicitly declare this dependency in PyPi for a\nnumber of reasons. It is assumed you have it installed.\n\n## Usage\n\nThe following example will run busybox in a docker container and place the user\nat the shell prompt via Python.\n\nThis obviously only works when run in a terminal.\n\n``` python\nimport docker\nimport dockerpty\n\nclient = docker.Client()\ncontainer = client.create_container(\n    image='busybox:latest',\n    stdin_open=True,\n    tty=True,\n    command='/bin/sh',\n)\n\ndockerpty.start(client, container)\n```\n\nKeyword arguments passed to `start()` will be forwarded onto the client to\nstart the container.\n\nWhen the dockerpty is started, control is yielded to the container's PTY until\nthe container exits, or the container's PTY is closed.\n\nThis is a safe operation and all resources are restored back to their original\nstates.\n\n> **Note:** dockerpty does support attaching to non-tty containers to stream\ncontainer output, though it is obviously not possible to 'control' the\ncontainer if you do not allocate a pseudo-tty.\n\nIf you press `C-p C-q`, the container's PTY will be closed, but the container\nwill keep running. In other words, you will have detached from the container\nand can re-attach with another `dockerpty.start()` call.\n\n## Tests\n\nIf you want to hack on dockerpty and send a PR, you'll need to run the tests.\nIn the features/ directory, are features/user stories for how dockerpty is\nsupposed to work. To run them:\n\n```\n-bash$ pip install -r requirements-dev.txt\n-bash$ behave features/\n```\n\nYou'll need to have docker installed and running locally. The tests use busybox\ncontainer as a test fixture, so are not too heavy.\n\nStep definitions are defined in features/steps/.\n\nThere are also unit tests for the parts of the code that are not inherently\ndependent on controlling a TTY. To run those:\n\n```\n-bash$ pip install -r requirements-dev.txt\n-bash$ py.test tests/\n```\n\nTravis CI runs this build inside a UML kernel that is new enough to run docker.\nYour PR will need to pass the build before I can merge it.\n\n  - Travis CI build: https://travis-ci.org/d11wtq/dockerpty\n\n## How it works\n\nIn a terminal, the three file descriptors stdin, stdout and stderr are all\nconnected to the controlling terminal (TTY). When you pass the `tty=True` flag\nto docker's `create_container()`, docker allocates a fake TTY inside the\ncontainer (a PTY) to which the container's stdin, stdout and stderr are all\nconnected.\n\nThe docker API provides a way to access the three sockets connected to the PTY.\nIf with access to the host system's TTY file descriptors and the container's\nPTY file descriptors, it is trivial to simply 'pipe' data written to these file\ndescriptors between the host and the container. Doing this makes the user's\nterminal effectively become the pseudo-terminal from inside the container.\n\nIn reality it's a bit more complicated than this, since care must be taken to\nput the host terminal into raw mode (where keys such as enter are not\ninterpreted with any special meaning) and restore it on exit. Additionally, the\ncontainer's stdout and stderr streams along with `sys.stdin` must be made\nnon-blocking so that they can be used with `select()` without blocking the main\nprocess. These attributes are restored on exit.\n\nThe size of a terminal cannot be controlled by sending data to stdin and can\nonly be controlled by the terminal program itself. Since the pseudo-terminal is\nrunning inside a real terminal, it is import that the size of the PTY be kept\nthe same as that of the presenting TTY. For this reason, docker provides an API\ncall to resize the allocated PTY. A SIGWINCH handler is used to detect window\nsize changes and resize the pseudo-terminal as needed.\n\n## Contributors\n\n  - Primary author: [Chris Corbyn](https://github.com/d11wtq)\n  - Collaborator: [Daniel Nephin](https://github.com/dnephin)\n  - Contributor: [Stephen Moore](https://github.com/delfick)\n  - Contributor: [Ben Firshman](https://github.com/bfirsh)\n\n## Copyright & Licensing\n\nCopyright &copy; 2014 Chris Corbyn. See the LICENSE.txt file for details.\n"
+      }
+    }
+  ],
+  "environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.10.19",
+    "os_name": "posix",
+    "platform_machine": "arm64",
+    "platform_release": "27.0.0",
+    "platform_system": "Darwin",
+    "platform_version": "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:48 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6041",
+    "python_full_version": "3.10.19",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.10",
+    "sys_platform": "darwin"
+  }
+}

@@ -1,8 +1,12 @@
 [project]
 name = "realdiploma"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 dependencies = [
+    "langchain-huggingface>=1.2.3",
+    "langchain-neo4j>=0.11.0",
     "packaging>=26.3",
+    "python-dotenv>=1.2.4",
     "requests>=2.34.2",
+    "sentence-transformers>=6.2.0",
 ]

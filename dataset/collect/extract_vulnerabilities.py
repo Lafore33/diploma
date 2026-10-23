@@ -1,8 +1,8 @@
 import requests
 from functools import cache
 from urllib.parse import quote
-from extract_dependencies import normalize_name, depsdev_version_url, DEPS_DEV
 from packaging.version import Version, InvalidVersion
+from dataset.collect.extract_dependencies import normalize_name, depsdev_version_url, DEPS_DEV
 
 CANONICAL_NAME = 'GHSA'
 

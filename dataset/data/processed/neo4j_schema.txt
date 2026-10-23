@@ -1,0 +1,13 @@
+Node properties:
+PackageVersion {version: STRING, id: STRING, name: STRING}
+Vulnerability {id: STRING, severity: STRING, aliases: LIST, title: STRING, details: STRING, url: STRING}
+Application {name: STRING, version: STRING, id: STRING}
+Relationship properties:
+DEPENDS_ON {requirement: STRING, resolved_in: LIST}
+AFFECTED_BY {fixed_in: LIST}
+The relationships:
+(:PackageVersion)-[:DEPENDS_ON]->(:PackageVersion)
+(:PackageVersion)-[:DEPENDS_ON]->(:Application)
+(:PackageVersion)-[:AFFECTED_BY]->(:Vulnerability)
+(:Application)-[:AFFECTED_BY]->(:Vulnerability)
+(:Application)-[:DEPENDS_ON]->(:PackageVersion)

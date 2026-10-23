@@ -1,0 +1,97 @@
+{
+  "version": "1",
+  "pip_version": "26.2.2",
+  "install": [
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/24/20/4e88bb8417b2f8d63385da8eaedb0a591fed9e7fe72fd883d119319a6b50/WTForms-JSON-0.3.5.tar.gz",
+        "archive_info": {
+          "hashes": {
+            "sha256": "782728526a3963e9cd85948894185bff55233f3d068155175465cecec09d2234"
+          },
+          "hash": "sha256=782728526a3963e9cd85948894185bff55233f3d068155175465cecec09d2234"
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "WTForms-JSON",
+        "version": "0.3.5",
+        "dynamic": [
+          "author",
+          "author-email",
+          "classifier",
+          "description",
+          "home-page",
+          "license",
+          "license-file",
+          "platform",
+          "provides-extra",
+          "requires-dist",
+          "summary"
+        ],
+        "platform": [
+          "any"
+        ],
+        "summary": "Adds smart json support for WTForms. Useful for when using WTForms with RESTful APIs.",
+        "home_page": "https://github.com/kvesteri/wtforms-json",
+        "author": "Konsta Vesterinen",
+        "author_email": "konsta@fastmonkeys.com",
+        "license": "BSD",
+        "license_file": [
+          "LICENSE"
+        ],
+        "classifier": [
+          "Environment :: Web Environment",
+          "Intended Audience :: Developers",
+          "License :: OSI Approved :: BSD License",
+          "Operating System :: OS Independent",
+          "Programming Language :: Python",
+          "Programming Language :: Python",
+          "Programming Language :: Python :: 2",
+          "Programming Language :: Python :: 2.7",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.3",
+          "Programming Language :: Python :: 3.4",
+          "Programming Language :: Python :: 3.5",
+          "Programming Language :: Python :: 3.6",
+          "Programming Language :: Python :: 3.7",
+          "Programming Language :: Python :: 3.8",
+          "Programming Language :: Python :: 3.9",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: Implementation :: CPython",
+          "Programming Language :: Python :: Implementation :: PyPy",
+          "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+          "Topic :: Software Development :: Libraries :: Python Modules"
+        ],
+        "requires_dist": [
+          "WTForms>=1.0.5",
+          "six>=1.3.0",
+          "pytest>=2.2.3; extra == \"test\"",
+          "WTForms-Alchemy>=0.8.6; extra == \"test\"",
+          "flake8>=2.4.0; extra == \"test\"",
+          "isort>=3.9.6; extra == \"test\""
+        ],
+        "provides_extra": [
+          "test"
+        ],
+        "description": "\nWTForms-JSON\n------------\n\nAdds smart json support for WTForms. Useful for when using WTForms with RESTful\nAPIs.\n"
+      }
+    }
+  ],
+  "environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.10.19",
+    "os_name": "posix",
+    "platform_machine": "arm64",
+    "platform_release": "27.0.0",
+    "platform_system": "Darwin",
+    "platform_version": "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:48 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6041",
+    "python_full_version": "3.10.19",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.10",
+    "sys_platform": "darwin"
+  }
+}
