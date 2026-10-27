@@ -1,0 +1,21 @@
+{
+ "M1_rephrased": {
+  "GHSA-cwxj-rr6w-m6w7": "Scrapy loads and runs any Python object named by a website in the response header that controls which page address it sends on follow-up requests",
+  "GHSA-cjvr-mfj7-j4j8": "Scrapy keeps cookies that the user set on a request when it follows a redirect to a different domain",
+  "GHSA-9wj4-8h85-pgrw": "An attacker without a login can freeze OctoPrint's web server by sending a broken file-upload request",
+  "GHSA-4qhp-652w-c22x": "The jupyter-lsp extension lets remote users read and change files outside the Jupyter root directory without permission",
+  "GHSA-m6qw-4cw2-hm4m": "aiohttp lets attacker-controlled values slip extra header lines into the parts of form-style request bodies",
+  "GHSA-9pgc-3ccv-5297": "One crafted mDNS packet with a long chain of name pointers makes zeroconf's name parsing nest too deeply and crash",
+  "GHSA-xrvj-v92f-53gj": "A client allowed to push can make a Dulwich server reserve hundreds of megabytes of memory with a tiny crafted upload",
+  "GHSA-jjg7-2v4v-x38h": "Very long, carefully constructed host names make the encoding function of the idna package burn excessive CPU",
+  "GHSA-vfmq-68hx-4jfw": "lxml's incremental and ElementTree-compatible parsers let untrusted XML read local files through external entities out of the box",
+  "GHSA-8ppf-4f7h-5ppj": "pyasn1 spends seconds of CPU per call decoding ASN.1 identifiers made of thousands of parts",
+  "GHSA-hw6f-rjfj-j7j7": "Eventlet's WSGI server mishandles header sections sent after a chunked body, letting attackers sneak extra requests past a front-end proxy",
+  "GHSA-8qw9-gf7w-42x5": "Streamlit custom components could still expose some server files through path traversal after an earlier fix",
+  "GHSA-897w-fcg9-f6xj": "Cloning a malicious Git repository with Dulwich on Windows can place files anywhere because backslashes and similar characters in file names are accepted",
+  "GHSA-w7vc-732c-9m39": "PyJWT decodes a large, never-used chunk of tokens whose body is sent separately and unencoded, letting anyone exhaust the server's CPU and memory",
+  "GHSA-qmgc-5h2g-mvrw": "A local attacker can win a race while filelock's soft lock creates its lock file and redirect it through a symbolic link",
+  "GHSA-g7vv-2v7x-gj9p": "tqdm passes some command-line option values to eval, so a crafted value runs arbitrary code",
+  "GHSA-mg3v-6m49-jhp3": "WebOb can send users to an attacker's site when a redirect target begins with two slashes"
+ }
+}

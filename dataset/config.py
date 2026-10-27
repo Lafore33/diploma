@@ -12,6 +12,8 @@ PROCESSED_DIR = DATA_DIR / 'processed'
 GRAPH_PATH = PROCESSED_DIR / 'graph.json'
 CORPUS_PATH = PROCESSED_DIR / 'corpus.jsonl'
 SCHEMA_PATH = PROCESSED_DIR / 'neo4j_schema.txt'
+GROUND_TRUTH_PATH = PROCESSED_DIR / 'ground_truth.jsonl'
+QUESTIONS_DIR = PROCESSED_DIR / 'questions'
 
 with SPEC_PATH.open('rb') as f:
     _spec = tomllib.load(f)

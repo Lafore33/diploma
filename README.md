@@ -15,11 +15,13 @@ realDiploma/
     ├── collect/              # stage 1: locks, dependencies, vulnerabilities
     ├── graph/                # stage 2: build graph.json and load it into Neo4j
     ├── corpus/               # stage 3: text corpus, embeddings, vector index
+    ├── questions/            # evaluation questions generated from the graph
     └── data/
         ├── locks/            # <app>.txt, fully resolved dependency locks
         ├── missing_requirements.txt   # package versions deps.dev has no requirement data for
         ├── pip_reports/      # pip metadata for those packages (fallback source)
-        └── processed/        # final outputs: graph.json, corpus.jsonl, embeddings, neo4j_schema.txt
+        └── processed/        # final outputs: graph.json, corpus.jsonl, embeddings, neo4j_schema.txt,
+                              # ground_truth.jsonl, questions/
 ```
 
 ## Setup
@@ -114,6 +116,20 @@ Requires stage 4 to have run. Attaches each document's text and embedding to its
 adds the `Document` label, (re)creates the `document_embeddings` cosine vector index,
 verifies that every document found its node, and runs a test similarity search.
 
+## Questions
+
+```bash
+uv run python -m dataset.questions.generate_questions
+```
+
+Generates template S1 questions ("Is {app} affected by {advisory}?") from `graph.json` and
+`data/processed/ground_truth.jsonl` (every affected application/advisory pair with its shortest
+dependency path) and writes `data/processed/questions/questions_s1.jsonl`, split into dev and test.
+"Yes" questions are sampled evenly across dependency depths; "no" questions are hard cases only:
+the affected version is reachable only through another application's edges (`sibling`), or the
+application has the package in a version the advisory does not affect (`other_version`).
+Sampling is seeded, so reruns on the same inputs give the same questions.
+
 ## Rerunning parts of the pipeline
 
 - Changed anything in `dataset.toml` → run everything from stage 1.
@@ -121,3 +137,4 @@ verifies that every document found its node, and runs a test similarity search.
 - Changed only corpus texts → stages 5–7.
 - Changed only the embedding model → stages 6–7.
 - Fresh Neo4j database with existing files → stages 4 and 7.
+- Changed `graph.json` or the ground truth → regenerate the questions.
