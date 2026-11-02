@@ -2,6 +2,9 @@ import json
 from collections import defaultdict
 from dataset.config import GRAPH_PATH, CORPUS_PATH, DATASET_DIR
 
+graph = json.loads(GRAPH_PATH.read_text())
+packages = {p['id']: p for p in graph['packages']}
+
 def label(pid):
     name, version = pid.rsplit('@', 1)
     return f"{name} {version}"
@@ -9,8 +12,10 @@ def label(pid):
 def fixes(fixed_in):
     return ', '.join(fixed_in) if fixed_in else 'no fixed version listed'
 
+def mention(pid):
+    return label(pid) + (' (application)' if packages[pid]['is_application'] else '')
+
 if __name__ == "__main__":
-    graph = json.loads(GRAPH_PATH.read_text())
     dependencies, parents = defaultdict(list), defaultdict(list)
     advisories_of, affected = defaultdict(list), defaultdict(list)
     apps_containing = defaultdict(set)
@@ -38,11 +43,11 @@ if __name__ == "__main__":
             requirement = 'any version' if e['requirement'] == '*' else e['requirement']
             only_in = set(e['resolved_in']) != apps_containing[pid]
             note = f", only in {', '.join(label(a) for a in sorted(e['resolved_in']))}" if only_in else ''
-            deps.append(f"{label(e['target'])} (requires {requirement}{note})")
+            deps.append(f"{mention(e['target'])} (requires {requirement}{note})")
         lines.append('It directly depends on: ' + '; '.join(deps) + '.' if deps else 'It has no runtime dependencies.')
 
         if parents[pid]:
-            lines.append('It is a direct dependency of: ' + ', '.join(label(x) for x in sorted(parents[pid])) + '.')
+            lines.append('It is a direct dependency of: ' + ', '.join(mention(x) for x in sorted(parents[pid])) + '.')
 
         links = sorted(advisories_of[pid], key=lambda l: l['vulnerability'])
         if links:

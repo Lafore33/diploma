@@ -106,7 +106,8 @@ them to `data/processed/corpus.jsonl`.
 
 ### 6. Embed the corpus — `corpus/embed_corpus.py`
 
-Embeds every document with `MODEL` (currently `Qwen/Qwen3-Embedding-0.6B`) and writes
+Embeds every document with `MODEL` (currently OpenAI `text-embedding-3-small`, needs
+`OPENAI_API_KEY` in `.env`) and writes
 `data/processed/embeddings_<model>.jsonl`. Changing `MODEL` produces a new file, so
 embeddings from different models can live side by side.
 

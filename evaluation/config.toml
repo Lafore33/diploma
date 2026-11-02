@@ -1,0 +1,44 @@
+# Configuration for the three approaches and the comparison run.
+# Change values here, not in the code; every approach reads the same file, so they stay comparable.
+
+[llm]
+model = "gpt-4.1-mini"
+temperature = 0
+
+[retrieval]
+# Vector search, shared by Vector RAG and the hybrid approach
+index_name = "document_embeddings"
+keyword_index_name = "document_text"
+top_k = 10
+candidates = 50            # hits taken from each index before fusion
+vector_weight = 0.4        # share of the min-max normalized vector score, the rest is keyword; best macro recall on dev
+
+[questions]
+# Relative to the repository root
+path = "dataset/data/processed/questions/questions.jsonl"
+split = "test"
+
+[text2cypher]
+schema_path = "dataset/data/processed/neo4j_schema.txt"
+max_result_rows = 100                           # rows passed to the answering step
+max_result_chars = 20000                        # characters of result text passed to the answering step
+max_retries = 1                                 # new attempts after a failed query, with the error shown
+
+[comparison]
+# compare.py runs every system on every question of the split, `runs` times, question by question
+systems = ["vector_rag", "text2cypher", "hybrid_graphrag"]
+runs = 1
+results_dir = "evaluation/results"     # relative to the repository root
+
+[scoring]
+# score.py: labels are scored exactly; RAGAS judges the free-text parts
+judge_model = "gpt-4.1"                # stronger than the answering model, so the judge does not grade itself
+embedding_model = "text-embedding-3-small"
+faithfulness_runs = [1]                # faithfulness reads the whole retrieved context, so it is costly per answer
+concurrency = 8
+
+[analysis]
+bootstrap_samples = 10000
+seed = 0
+input_price_per_million = 0.40     # gpt-4.1-mini, USD
+output_price_per_million = 1.60

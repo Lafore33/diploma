@@ -3,10 +3,15 @@ name = "realdiploma"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
-    "langchain-huggingface>=1.2.3",
+    "langchain-community<0.4.2",
     "langchain-neo4j>=0.11.0",
+    "langchain-openai>=1.7.3",
+    "matplotlib>=3.11.2",
     "packaging>=26.3",
+    "pydantic>=2.14.1",
     "python-dotenv>=1.2.4",
+    "ragas>=0.4.3",
     "requests>=2.34.2",
-    "sentence-transformers>=6.2.0",
+    "statsmodels>=0.15.0",
+    "tabulate>=0.10.0",
 ]

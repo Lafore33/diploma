@@ -1,14 +1,12 @@
 import json
+from dotenv import load_dotenv
 from dataset.config import PROCESSED_DIR, CORPUS_PATH
-from langchain_huggingface import HuggingFaceEmbeddings
 
-MODEL = 'Qwen/Qwen3-Embedding-0.6B'
-EMBEDDER = HuggingFaceEmbeddings(
-    model_name=MODEL,
-    encode_kwargs={'normalize_embeddings': True, 'batch_size': 4},
-    query_encode_kwargs={'prompt_name': 'query', 'normalize_embeddings': True},
-    show_progress=True,
-)
+load_dotenv()
+from langchain_openai import OpenAIEmbeddings
+
+MODEL = 'text-embedding-3-small'
+EMBEDDER = OpenAIEmbeddings(model=MODEL)
 EMBEDDINGS_FILE = PROCESSED_DIR / f"embeddings_{MODEL.split('/')[-1]}.jsonl"
 
 if __name__ == '__main__':
