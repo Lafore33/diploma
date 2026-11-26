@@ -145,7 +145,7 @@ async def run_judge(rows: list[dict], cache: dict, path) -> None:
     llm = llm_factory(settings['judge_model'], client=client, max_tokens=4096)
     embeddings = embedding_factory('openai', model=settings['embedding_model'], client=client, interface='modern')
     metrics = {'faithfulness': Faithfulness(llm=llm),
-               'free_text_correctness': AnswerCorrectness(llm=llm, embeddings=embeddings)}  # default weights .75/.25
+               'free_text_correctness': AnswerCorrectness(llm=llm, embeddings=embeddings)}
     todo = [(row, metric, kwargs) for row in rows for metric, kwargs in judge_inputs(row).items()
             if kwargs and judge_key(row, metric) not in cache]
     print(f'judging {len(todo)} items with {settings["judge_model"]}')

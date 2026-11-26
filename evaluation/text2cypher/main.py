@@ -138,7 +138,9 @@ class Text2CypherSystem(RAGSystem):
             f'{len(rows)} rows\n' + json.dumps(rows, ensure_ascii=False, default=str)[:self.max_chars]
         context = f'Query:\n{cypher}\n\n{result}'
         return {'context': context, 'usage': usage, 'llm_calls': attempt + 1, 'cypher': cypher, 'cypher_error': error,
-                'retrieved_context_ids': self.ids_in(rows), 'retrieved_contexts': [context]}
+                # only ids in the text the model saw: the result is cut at max_chars
+                'retrieved_context_ids': [i for i in self.ids_in(rows) if f'"{i}"' in result],
+                'retrieved_contexts': [context]}
 
 
 def main():
