@@ -1,0 +1,364 @@
+{
+  "overview": {
+    "package_versions": 643,
+    "applications": 20,
+    "depends_on": 1487,
+    "vulnerabilities": 542,
+    "affected_by": 672,
+    "vulnerable_package_versions": 115,
+    "identifiers_before_deduplication": 1640,
+    "application_vulnerability_pairs": 1367
+  },
+  "per_application": [
+    {
+      "application": "ansible-core@2.16.0",
+      "packages": 8,
+      "max_depth": 3,
+      "vulnerable_packages": 3,
+      "vulnerabilities": 20
+    },
+    {
+      "application": "ansible@9.1.0",
+      "packages": 9,
+      "max_depth": 4,
+      "vulnerable_packages": 4,
+      "vulnerabilities": 20
+    },
+    {
+      "application": "apache-airflow@2.7.3",
+      "packages": 135,
+      "max_depth": 4,
+      "vulnerable_packages": 29,
+      "vulnerabilities": 187
+    },
+    {
+      "application": "apache-superset@3.0.2",
+      "packages": 124,
+      "max_depth": 5,
+      "vulnerable_packages": 28,
+      "vulnerabilities": 112
+    },
+    {
+      "application": "awscli@1.30.0",
+      "packages": 11,
+      "max_depth": 3,
+      "vulnerable_packages": 3,
+      "vulnerabilities": 15
+    },
+    {
+      "application": "checkov@3.1.38",
+      "packages": 94,
+      "max_depth": 4,
+      "vulnerable_packages": 13,
+      "vulnerabilities": 107
+    },
+    {
+      "application": "dbt-core@1.7.4",
+      "packages": 44,
+      "max_depth": 3,
+      "vulnerable_packages": 11,
+      "vulnerabilities": 35
+    },
+    {
+      "application": "docker-compose@1.23.0",
+      "packages": 15,
+      "max_depth": 2,
+      "vulnerable_packages": 5,
+      "vulnerabilities": 20
+    },
+    {
+      "application": "dvc@2.0.0",
+      "packages": 68,
+      "max_depth": 4,
+      "vulnerable_packages": 14,
+      "vulnerabilities": 65
+    },
+    {
+      "application": "httpie@3.0.0",
+      "packages": 11,
+      "max_depth": 2,
+      "vulnerable_packages": 7,
+      "vulnerabilities": 22
+    },
+    {
+      "application": "impacket@0.11.0",
+      "packages": 20,
+      "max_depth": 4,
+      "vulnerable_packages": 9,
+      "vulnerabilities": 31
+    },
+    {
+      "application": "jupyterlab@4.0.9",
+      "packages": 88,
+      "max_depth": 5,
+      "vulnerable_packages": 16,
+      "vulnerabilities": 90
+    },
+    {
+      "application": "keystone@24.0.0",
+      "packages": 99,
+      "max_depth": 4,
+      "vulnerable_packages": 20,
+      "vulnerabilities": 81
+    },
+    {
+      "application": "octoprint@1.9.3",
+      "packages": 72,
+      "max_depth": 4,
+      "vulnerable_packages": 16,
+      "vulnerabilities": 71
+    },
+    {
+      "application": "poetry@1.1.15",
+      "packages": 35,
+      "max_depth": 3,
+      "vulnerable_packages": 10,
+      "vulnerabilities": 34
+    },
+    {
+      "application": "rasa@3.6.15",
+      "packages": 150,
+      "max_depth": 5,
+      "vulnerable_packages": 34,
+      "vulnerabilities": 210
+    },
+    {
+      "application": "scrapy@2.5.0",
+      "packages": 33,
+      "max_depth": 3,
+      "vulnerable_packages": 11,
+      "vulnerabilities": 43
+    },
+    {
+      "application": "scrapyd@1.4.3",
+      "packages": 37,
+      "max_depth": 4,
+      "vulnerable_packages": 13,
+      "vulnerabilities": 51
+    },
+    {
+      "application": "sphinx@4.0.0",
+      "packages": 21,
+      "max_depth": 2,
+      "vulnerable_packages": 7,
+      "vulnerabilities": 23
+    },
+    {
+      "application": "streamlit@1.29.0",
+      "packages": 43,
+      "max_depth": 3,
+      "vulnerable_packages": 14,
+      "vulnerabilities": 130
+    }
+  ],
+  "depth_distribution": {
+    "0": {
+      "pairs": 152,
+      "applications": 14
+    },
+    "1": {
+      "pairs": 691,
+      "applications": 19
+    },
+    "2": {
+      "pairs": 403,
+      "applications": 19
+    },
+    "3": {
+      "pairs": 91,
+      "applications": 10
+    },
+    "4+": {
+      "pairs": 30,
+      "applications": 8
+    }
+  },
+  "max_pair_depth": 5,
+  "installation_specific_relationships": 33,
+  "shared_vulnerable_packages": 41,
+  "shared_at_different_depths": 27,
+  "severities": {
+    "MODERATE": 258,
+    "HIGH": 202,
+    "LOW": 45,
+    "CRITICAL": 20,
+    "none": 17
+  },
+  "links_without_fix": 35,
+  "links_with_prerelease_fix": 21,
+  "document_lengths": {
+    "package": {
+      "documents": 623,
+      "median_words": 25,
+      "mean_words": 33.4,
+      "max_words": 251
+    },
+    "application": {
+      "documents": 20,
+      "median_words": 122.0,
+      "mean_words": 155.8,
+      "max_words": 542
+    },
+    "vulnerability": {
+      "documents": 542,
+      "median_words": 166.0,
+      "mean_words": 385.7,
+      "max_words": 5486
+    }
+  },
+  "set_aside_advisories": [
+    {
+      "id": "CVE-2024-52338",
+      "title": "PYSEC-2024-161",
+      "packages": [
+        "pyarrow@12.0.1",
+        "pyarrow@14.0.1"
+      ]
+    },
+    {
+      "id": "CVE-2025-45768",
+      "title": "PYSEC-2025-183",
+      "packages": [
+        "pyjwt@2.8.0"
+      ]
+    },
+    {
+      "id": "GHSA-45gq-v5wm-82wg",
+      "title": "PYSEC-2024-322",
+      "packages": [
+        "jupyterlab@4.0.9"
+      ]
+    },
+    {
+      "id": "GHSA-47fr-3ffg-hgmw",
+      "title": null,
+      "packages": [
+        "click@8.1.7"
+      ]
+    },
+    {
+      "id": "GHSA-j69x-v4wc-3fpf",
+      "title": "PYSEC-2023-314",
+      "packages": [
+        "apache-airflow@2.7.3"
+      ]
+    },
+    {
+      "id": "OSV-2021-1229",
+      "title": "Heap-buffer-overflow in flatbuffers::JsonPrinter::GenFieldOffset",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-1249",
+      "title": "Heap-buffer-overflow in int flatbuffers::ReadScalar<int>",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-1314",
+      "title": "Use-of-uninitialized-value in LoadBinarySchema",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-1678",
+      "title": "Heap-buffer-overflow in flatbuffers::EscapeString",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-1695",
+      "title": "Heap-buffer-overflow in flexbuffers::Verifier::VerifyRef",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-281",
+      "title": "Heap-buffer-overflow in flatbuffers::Table* flatbuffers::GetMutableRoot<flatbuffers::Table>",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-308",
+      "title": "Heap-buffer-overflow in flatbuffers::JsonPrinter::GenFieldOffset",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-333",
+      "title": "Heap-buffer-overflow in int flatbuffers::ReadScalar<int>",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-347",
+      "title": "Heap-buffer-overflow in flatbuffers::Table* flatbuffers::GetMutableRoot<flatbuffers::Table>",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-349",
+      "title": "Heap-buffer-overflow in flatbuffers::vector_downward::fill",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-520",
+      "title": "Heap-buffer-overflow in flatbuffers::EscapeString",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-541",
+      "title": "Heap-buffer-overflow in flatbuffers::Table* flatbuffers::GetMutableRoot<flatbuffers::Table>",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    },
+    {
+      "id": "OSV-2021-581",
+      "title": "UNKNOWN READ in unsigned short flatbuffers::ReadScalar<unsigned short>",
+      "packages": [
+        "flatbuffers@23.5.26"
+      ]
+    }
+  ],
+  "questions": {
+    "M1": {
+      "0": 9,
+      "1": 16,
+      "2": 9,
+      "3": 2
+    },
+    "S1": {
+      "4+": 10,
+      "n/a": 22,
+      "1": 10,
+      "3": 10,
+      "2": 10,
+      "0": 10
+    },
+    "S2": {
+      "0": 7,
+      "4+": 7,
+      "3": 7,
+      "2": 7,
+      "1": 7
+    },
+    "T1": {
+      "n/a": 30
+    }
+  }
+}

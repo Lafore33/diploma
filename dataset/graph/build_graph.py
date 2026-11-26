@@ -32,9 +32,9 @@ def main():
             edge_apps[edge].add(root)
         all_links |= links
         all_errors += errors
-
     # --- final deduplication (once, over all advisories of all applications)
     canonical, members = build_canonical_map(advisories)
+    print('advisories', len(advisories), '| groups after deduplication', len(members))
 
     # --- OSV enrichment: one OSV record per distinct advisory
     osv_records, vulnerabilities = {}, {}

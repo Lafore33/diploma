@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 
 from dataset.config import DATASET_DIR, GRAPH_PATH, GROUND_TRUTH_PATH, QUESTIONS_DIR
-from graph_paths import bfs_paths, own_children
+from dataset.questions.graph_paths import bfs_paths, own_children
 
 OUTPUT_PATH = QUESTIONS_DIR / 'questions.jsonl'
 REVIEW_PATH = QUESTIONS_DIR / 'to_review.jsonl'
@@ -283,7 +283,7 @@ def m1_candidates(graph: dict, pairs: list[dict], packages: dict, avoid: set[str
 
 def m1_sample(candidates: list[dict], rng: random.Random) -> list[dict]:
     chosen = []
-    for b in BUCKETS:
+    for b in reversed(BUCKETS):
         in_bucket = [c for c in candidates if bucket(c['shortest_depth']) == b]
         chosen += capped_sample(in_bucket, TARGETS['M1'], rng, chosen)
     chosen += capped_sample(candidates, TARGETS['M1_total'] - len(chosen), rng, chosen)

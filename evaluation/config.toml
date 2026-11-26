@@ -11,7 +11,7 @@ index_name = "document_embeddings"
 keyword_index_name = "document_text"
 top_k = 10
 candidates = 50            # hits taken from each index before fusion
-vector_weight = 0.4        # share of the min-max normalized vector score, the rest is keyword; best macro recall on dev
+vector_weight = 0.4        # share of the min-max normalized vector score, the rest is keyword; 0.3-0.5 tie on dev
 
 [questions]
 # Relative to the repository root
@@ -25,16 +25,14 @@ max_result_chars = 20000                        # characters of result text pass
 max_retries = 1                                 # new attempts after a failed query, with the error shown
 
 [comparison]
-# compare.py runs every system on every question of the split, `runs` times, question by question
+# generate_answers.py runs every system on every question of the split once, into a new folder per start
 systems = ["vector_rag", "text2cypher", "hybrid_graphrag"]
-runs = 1
 results_dir = "evaluation/results"     # relative to the repository root
 
 [scoring]
 # score.py: labels are scored exactly; RAGAS judges the free-text parts
-judge_model = "gpt-4.1"                # stronger than the answering model, so the judge does not grade itself
+judge_model = "gpt-4.1"
 embedding_model = "text-embedding-3-small"
-faithfulness_runs = [1]                # faithfulness reads the whole retrieved context, so it is costly per answer
 concurrency = 8
 
 [analysis]

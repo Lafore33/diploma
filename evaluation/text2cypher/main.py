@@ -3,6 +3,7 @@ import re
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage
+from neo4j.exceptions import Neo4jError
 from langchain_core.prompts import ChatPromptTemplate
 
 from evaluation.common import AFFECTED_DEFINITION, ROOT, RAGSystem, load_questions
@@ -17,6 +18,8 @@ CYPHER_GENERATION_TEMPLATE = """Task: Generate a Cypher statement to query a gra
 Instructions:
 Use only the node labels, relationship types and properties in the schema.
 Write a single read-only query. Return the ids and properties needed to answer the question.
+Always return ids, not only names: v.id for every advisory, p.id (not p.name) for every package version,
+and for every dependency path you match, its shortest chain of node ids (see the examples).
 
 Schema:
 {schema}
@@ -41,19 +44,34 @@ Do not include any text except the generated Cypher statement.
 
 Examples: Here are a few examples of generated Cypher statements for particular questions:
 
-# Which packages does scrapy 2.5.0 depend on directly?
-MATCH (a:Application {{id: "scrapy@2.5.0"}})-[r:DEPENDS_ON]->(d:PackageVersion)
-WHERE a.id IN r.resolved_in
-RETURN d.id AS package, r.requirement AS requirement
+# Is scrapy 2.5.0 affected by GHSA-xxxx-xxxx-xxxx?
+# (finds the version of the advisory's package that scrapy 2.5.0 contains: it is affected if any row has affected = true)
+MATCH (v:Vulnerability {{id: "GHSA-xxxx-xxxx-xxxx"}})<-[:AFFECTED_BY]-(bad:PackageVersion)
+MATCH path = (a:Application {{id: "scrapy@2.5.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion {{name: bad.name}})
+WHERE all(r IN relationships(path) WHERE a.id IN r.resolved_in)
+WITH v, bad, p, path ORDER BY length(path)
+RETURN v.id AS advisory, bad.id AS affected_version, p.id AS contained_version, p = bad AS affected,
+       collect([n IN nodes(path) | n.id])[0] AS chain
 
-# Which advisories affect any package version scrapy 2.5.0 contains, and through which chain?
-MATCH path = (a:Application {{id: "scrapy@2.5.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion)-[:AFFECTED_BY]->(v:Vulnerability)
+# Which applications contain a package affected by GHSA-xxxx-xxxx-xxxx?
+MATCH path = (a:Application)-[:DEPENDS_ON*0..]->(p:PackageVersion)-[:AFFECTED_BY]->(v:Vulnerability {{id: "GHSA-xxxx-xxxx-xxxx"}})
 WHERE all(r IN relationships(path) WHERE type(r) <> 'DEPENDS_ON' OR a.id IN r.resolved_in)
-RETURN v.id AS advisory, p.id AS package, [n IN nodes(path) | n.id] AS chain
+WITH a, v, path ORDER BY length(path)
+RETURN v.id AS advisory, a.id AS application, collect([n IN nodes(path) | n.id])[0] AS chain
 
-# Which advisories affect urllib3 2.0.7, and which versions fix them?
-MATCH (p:PackageVersion {{id: "urllib3@2.0.7"}})-[a:AFFECTED_BY]->(v:Vulnerability)
-RETURN v.id AS advisory, v.title AS title, a.fixed_in AS fixed_in
+# Which package should scrapy 2.5.0 upgrade to fix the vulnerability "<title>", and is the upgrade blocked?
+MATCH path = (a:Application {{id: "scrapy@2.5.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion)-[ab:AFFECTED_BY]->(v:Vulnerability)
+WHERE all(r IN relationships(path) WHERE type(r) <> 'DEPENDS_ON' OR a.id IN r.resolved_in)
+  AND v.title = "<title>"
+WITH a, v, p, ab, path ORDER BY length(path)
+WITH a, v, p, ab, collect([n IN nodes(path) | n.id])[0] AS chain
+OPTIONAL MATCH (parent:PackageVersion)-[d:DEPENDS_ON]->(p) WHERE a.id IN d.resolved_in
+RETURN v.id AS advisory, p.id AS package, ab.fixed_in AS fixed_in, chain,
+       collect(DISTINCT {{parent: parent.id, requires: d.requirement}}) AS required_by, v.details AS details
+
+# What workaround does advisory GHSA-xxxx-xxxx-xxxx suggest?
+MATCH (v:Vulnerability {{id: "GHSA-xxxx-xxxx-xxxx"}})
+RETURN v.id AS advisory, v.title AS title, v.details AS details
 
 # Which advisories mention cookies in their title?
 MATCH (v:Vulnerability) WHERE toLower(v.title) CONTAINS "cookie"
@@ -89,7 +107,7 @@ class Text2CypherSystem(RAGSystem):
             if WRITE_CLAUSES.search(STRING_LITERAL.sub('""', cypher)):
                 raise ValueError('refused: the query would write to the database')
             return self.graph.query(cypher, session_params={'default_access_mode': 'READ'})[:self.max_rows], None
-        except Exception as e:
+        except (Neo4jError, ValueError) as e:   # the query's fault; a connection error (DriverError) is raised
             return [], f'{type(e).__name__}: {e}'
 
     def ids_in(self, value, found: dict | None = None) -> list[str]:

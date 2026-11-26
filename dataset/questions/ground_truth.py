@@ -23,7 +23,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import InvalidVersion, Version
 
 from dataset.config import GRAPH_PATH, GROUND_TRUTH_PATH
-from graph_paths import bfs_paths, own_children
+from dataset.questions.graph_paths import bfs_paths, own_children
 
 def version(text: str):
     try:
