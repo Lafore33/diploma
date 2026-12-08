@@ -1,0 +1,47 @@
+{
+  "started": "2026-12-08T16:11:25.599134+00:00",
+  "git_commit": "98710db53a6808b2e38a6d1eee1225d3ea08054c",
+  "config": {
+    "llm": {
+      "model": "gpt-4.1-mini",
+      "temperature": 0
+    },
+    "retrieval": {
+      "index_name": "document_embeddings",
+      "keyword_index_name": "document_text",
+      "top_k": 10,
+      "candidates": 50,
+      "vector_weight": 0.4
+    },
+    "questions": {
+      "path": "dataset/data/processed/questions/questions.jsonl",
+      "split": "test"
+    },
+    "text2cypher": {
+      "schema_path": "dataset/data/processed/neo4j_schema.txt",
+      "max_result_rows": 100,
+      "max_result_chars": 20000,
+      "max_retries": 1
+    },
+    "comparison": {
+      "systems": [
+        "vector_rag",
+        "text2cypher",
+        "hybrid_graphrag"
+      ],
+      "results_dir": "evaluation/results"
+    },
+    "scoring": {
+      "judge_model": "gpt-4.1",
+      "embedding_model": "text-embedding-3-small",
+      "concurrency": 8
+    },
+    "analysis": {
+      "bootstrap_samples": 10000,
+      "seed": 0,
+      "input_price_per_million": 0.4,
+      "output_price_per_million": 1.6
+    }
+  },
+  "questions": 146
+}

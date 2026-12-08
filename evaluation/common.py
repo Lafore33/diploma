@@ -28,7 +28,7 @@ DOMAIN_RULES = f"""IMPORTANT INSTRUCTIONS:
   instead of answering "no" or giving an empty list.
 - Answer "no" (affected = false) only if the information provided shows it, for example that the
   application contains a different version of the package than the one the advisory affects.
-- Write package versions as name@version, e.g. scrapy@2.5.0."""
+- Write package versions as name@version, e.g. example-package@1.2.0."""
 
 
 def latest_run_dir() -> Path:

@@ -26,7 +26,7 @@ Schema:
 
 About the data:
 - (:PackageVersion {{id, name, version}}) is one version of a Python package; id is "name@version",
-  e.g. "scrapy@2.5.0". The question writes it as "scrapy 2.5.0". Applications also have the label :Application.
+  e.g. "example-app@1.0.0". The question writes it as "example-app 1.0.0". Applications also have the label :Application.
 - (a:PackageVersion)-[:DEPENDS_ON {{requirement, resolved_in}}]->(b:PackageVersion): a depends directly on b.
   requirement is the version range a requires ("*" means any version).
   resolved_in lists the ids of the applications whose installation contains this edge. When following
@@ -34,20 +34,21 @@ About the data:
   on every hop: filter the path with all(r IN relationships(path) WHERE type(r) <> 'DEPENDS_ON' OR a.id IN r.resolved_in)
   (only DEPENDS_ON edges have resolved_in).
 - (p:PackageVersion)-[:AFFECTED_BY {{fixed_in}}]->(v:Vulnerability {{id, aliases, title, details, severity, url}}):
-  advisory v affects package version p; fixed_in lists the versions that fix it.
+  advisory v affects package version p; fixed_in lists the versions that fix it (as text, not as nodes).
 - {affected_definition}
 - Versions are stored as text, so comparing them with < or > is not reliable.
 - To search advisory texts, use toLower(v.title) CONTAINS ... or toLower(v.details) CONTAINS ...
+- A question may word an advisory's title differently, so search for the package it names, not for the title.
 
 Note: Do not include any explanations or apologies in your responses.
 Do not include any text except the generated Cypher statement.
 
 Examples: Here are a few examples of generated Cypher statements for particular questions:
 
-# Is scrapy 2.5.0 affected by GHSA-xxxx-xxxx-xxxx?
-# (finds the version of the advisory's package that scrapy 2.5.0 contains: it is affected if any row has affected = true)
+# Is example-app 1.0.0 affected by GHSA-xxxx-xxxx-xxxx?
+# (finds the version of the advisory's package that example-app 1.0.0 contains: it is affected if any row has affected = true)
 MATCH (v:Vulnerability {{id: "GHSA-xxxx-xxxx-xxxx"}})<-[:AFFECTED_BY]-(bad:PackageVersion)
-MATCH path = (a:Application {{id: "scrapy@2.5.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion {{name: bad.name}})
+MATCH path = (a:Application {{id: "example-app@1.0.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion {{name: bad.name}})
 WHERE all(r IN relationships(path) WHERE a.id IN r.resolved_in)
 WITH v, bad, p, path ORDER BY length(path)
 RETURN v.id AS advisory, bad.id AS affected_version, p.id AS contained_version, p = bad AS affected,
@@ -59,15 +60,18 @@ WHERE all(r IN relationships(path) WHERE type(r) <> 'DEPENDS_ON' OR a.id IN r.re
 WITH a, v, path ORDER BY length(path)
 RETURN v.id AS advisory, a.id AS application, collect([n IN nodes(path) | n.id])[0] AS chain
 
-# Which package should scrapy 2.5.0 upgrade to fix the vulnerability "<title>", and is the upgrade blocked?
-MATCH path = (a:Application {{id: "scrapy@2.5.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion)-[ab:AFFECTED_BY]->(v:Vulnerability)
+# Which package should example-app 1.0.0 upgrade to fix the vulnerability "<title>", and is the upgrade blocked?
+# (ranks the advisories by how many words of the title they contain, best match first)
+MATCH path = (a:Application {{id: "example-app@1.0.0"}})-[:DEPENDS_ON*0..]->(p:PackageVersion)-[ab:AFFECTED_BY]->(v:Vulnerability)
 WHERE all(r IN relationships(path) WHERE type(r) <> 'DEPENDS_ON' OR a.id IN r.resolved_in)
-  AND v.title = "<title>"
-WITH a, v, p, ab, path ORDER BY length(path)
-WITH a, v, p, ab, collect([n IN nodes(path) | n.id])[0] AS chain
+  AND toLower(v.title + " " + v.details) CONTAINS "<package>"
+WITH a, v, p, ab, path, size([w IN ["<word>", "<word>"] WHERE toLower(v.title + " " + v.details) CONTAINS w]) AS score
+ORDER BY length(path)
+WITH a, v, p, ab, score, collect([n IN nodes(path) | n.id])[0] AS chain
 OPTIONAL MATCH (parent:PackageVersion)-[d:DEPENDS_ON]->(p) WHERE a.id IN d.resolved_in
-RETURN v.id AS advisory, p.id AS package, ab.fixed_in AS fixed_in, chain,
+RETURN v.id AS advisory, v.title AS title, score, p.id AS package, ab.fixed_in AS fixed_in, chain,
        collect(DISTINCT {{parent: parent.id, requires: d.requirement}}) AS required_by, v.details AS details
+ORDER BY score DESC
 
 # What workaround does advisory GHSA-xxxx-xxxx-xxxx suggest?
 MATCH (v:Vulnerability {{id: "GHSA-xxxx-xxxx-xxxx"}})
