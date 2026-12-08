@@ -1,7 +1,10 @@
 import asyncio
 import json
 import math
+from itertools import combinations
 from statistics import median
+
+import numpy as np
 from openai import AsyncOpenAI
 from ragas.embeddings.base import embedding_factory
 from ragas.llms import llm_factory
@@ -94,10 +97,9 @@ def s2_apps(row: dict) -> list[dict]:
     return [{'depth': depth, 'found': app in predicted} for app, depth in row['app_depths'].items()]
 
 
-def s2_hits_and_listed(row: dict) -> tuple[int, int]:
-    """S2: how many listed applications are affected, and how many were listed (for precision)."""
-    predicted = predicted_apps(row) or set()
-    return len(predicted & set(row['label']['applications'])), len(predicted)
+def s2_listed_correct(row: dict) -> list[bool]:
+    """S2: for every listed application, whether it is affected (for precision)."""
+    return [app in row['label']['applications'] for app in predicted_apps(row) or ()]
 
 
 def cost(row: dict) -> float:
@@ -169,9 +171,37 @@ def depth_group(depth: int) -> int:
 
 
 def stat(values: list) -> dict:
-    """Mean of the values that apply (None = not applicable), with how many there were."""
+    """Mean of the values that apply (None = not applicable), how many there were, and its 95% interval
+    (Wilson for yes/no values, percentile bootstrap over questions for scores)."""
     values = [v for v in values if v is not None]
-    return {'value': sum(values) / len(values) if values else None, 'n': len(values)}
+    if not values:
+        return {'value': None, 'n': 0, 'ci95': None}
+    n, p, z = len(values), sum(values) / len(values), 1.959964
+    if all(isinstance(v, bool) for v in values):  # yes/no: Wilson, which unlike the bootstrap is not 0-wide at 0/n or n/n
+        center, half = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+        return {'value': p, 'n': n, 'ci95': [(center - half) / (1 + z * z / n), (center + half) / (1 + z * z / n)]}
+    settings = CONFIG['analysis']
+    rng = np.random.default_rng(settings['seed'])  # same seed per call: the same values always get the same interval
+    means = rng.choice(np.array(values, dtype=float), (settings['bootstrap_samples'], len(values))).mean(axis=1)
+    return {'value': p, 'n': n, 'ci95': [float(x) for x in np.percentile(means, [2.5, 97.5])]}
+
+
+def mcnemar(a: list[bool], b: list[bool]) -> dict:
+    """Exact McNemar test of two systems on the same questions: a two-sided binomial test on the questions
+    where exactly one of them is right (questions both get right or both get wrong say nothing about the gap)."""
+    a_only, b_only = sum(x and not y for x, y in zip(a, b)), sum(y and not x for x, y in zip(a, b))
+    m = a_only + b_only
+    p = min(1.0, 2 * sum(math.comb(m, i) for i in range(min(a_only, b_only) + 1)) / 2 ** m) if m else 1.0
+    return {'difference': (sum(a) - sum(b)) / len(a), 'n': len(a), 'only_first_right': a_only,
+            'only_second_right': b_only, 'p': p}
+
+
+def holm(tests: list[dict]) -> None:
+    """Adds Holm-adjusted p-values (family = all tests passed), so testing many pairs does not inflate false hits."""
+    running = 0.0
+    for rank, test in enumerate(sorted(tests, key=lambda t: t['p'])):
+        running = max(running, min(1.0, (len(tests) - rank) * test['p']))
+        test['p_holm'] = running
 
 
 def main():
@@ -200,8 +230,6 @@ def main():
             return None if r['context_recall'] is None else r['context_recall'] == 1
 
         apps = [app for r in groups['S2'] for app in s2_apps(r)]  # each expected application once, at its own depth
-        pairs = [s2_hits_and_listed(r) for r in groups['S2']]
-        hits, listed = sum(h for h, _ in pairs), sum(n for _, n in pairs)
 
         by_type = {'all': [r for r in rows if r['system'] == system]}
         by_type |= {t: [r for r in by_type['all'] if r['type'] == t] for t in TYPES}
@@ -225,7 +253,7 @@ def main():
         results[system] = {
             'answer_correctness': per_group(lambda r: r['correct']),
             'm1_target_correctness': per_group(lambda r: r['target_correct'], ('M1', 'M1_exact', 'M1_rephrased')),
-            's2_precision': {'value': hits / listed if listed else None, 'n': listed},  # n = applications listed
+            's2_precision': stat([ok for r in groups['S2'] for ok in s2_listed_correct(r)]),  # n = applications listed
             'context_recall': per_group(lambda r: r['context_recall']),
             'complete_context': per_group(complete),
             'free_text_correctness': {  # RAGAS answer correctness: T1 answer, M1 workaround field
@@ -243,6 +271,17 @@ def main():
             'latency': {t: latency(rs) for t, rs in by_type.items()},
             'by_depth': by_depth,  # S2 questions by their deepest application; s2_app_recall by each application's own
         }
+
+    # paired: every system answered the same questions, so compare them question by question
+    correct = {(r['system'], r['id']): r['correct'] for r in rows}
+    pairwise = {}
+    for name in ('S1', 'S2', 'M1', 'M1_exact', 'M1_rephrased'):
+        ids = sorted(r['id'] for r in rows if r['system'] == CONFIG['comparison']['systems'][0] and GROUPS[name](r))
+        for first, second in combinations(CONFIG['comparison']['systems'], 2):
+            pairwise.setdefault(f'{first} vs {second}', {})[name] = mcnemar(
+                [correct[first, i] for i in ids], [correct[second, i] for i in ids])  # KeyError: a system lacks a question
+    holm([test for pair in pairwise.values() for test in pair.values()])
+    results['pairwise_answer_correctness'] = pairwise
 
     path = run_dir / 'evaluation.json'
     path.write_text(json.dumps(results, indent=2))
