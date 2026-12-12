@@ -1,7 +1,7 @@
 import asyncio
 import json
 import math
-from itertools import combinations
+from itertools import combinations, product
 from statistics import median
 
 import numpy as np
@@ -11,6 +11,8 @@ from ragas.llms import llm_factory
 from ragas.metrics.collections import AnswerCorrectness, Faithfulness
 from packaging.version import InvalidVersion, Version
 
+from dataset.config import GRAPH_PATH, GROUND_TRUTH_PATH
+from dataset.questions.graph_paths import own_children, shortest_paths
 from evaluation.common import CONFIG, latest_run_dir
 
 DEPTH_GROUPS = [0, 1, 2, 3]  # 3 stands for 3 and deeper
@@ -81,14 +83,26 @@ def m1_correct(row: dict, check_blockers: bool = True) -> bool:
 CORRECT = {'S1': s1_correct, 'S2': s2_correct, 'M1': m1_correct}
 
 
-def context_recall(row: dict) -> float | None:
-    """Share of the reference ids (advisory, application, chain) among the retrieved ids."""
+def chain_options(row: dict, own: dict, pairs: dict) -> list[list[list[str]]]:
+    """Per application: every chain as short as the question's reference chain."""
+    if row['negative_kind'] == 'other_version':  # the chain leads to the version the application does contain
+        return [shortest_paths(row['app'], lambda n: own[(row['app'], n)], [row['reference_context_ids'][-1]])]
+    found = [pairs[(app, row['advisory'])]
+             for app in (row['label']['applications'] if row['type'] == 'S2' else [row['app']])]
+    return [shortest_paths(p['app'], lambda n: own[(p['app'], n)], p['packages']) for p in found]
+
+
+def context_recall(row: dict, own: dict, pairs: dict) -> float | None:
+    """Share of the reference ids (advisory, application, chain, blockers) among the retrieved ids. Where several
+    equally short chains exist, the one that matches the retrieved ids best counts."""
     if row['type'] == 'T1' or row['negative_kind'] == 'sibling':
         # T1 names the advisory, so every system finds it; a sibling's evidence is an edge that exists only
         # in other applications' installations, which no query about this application returns
         return None
-    reference = set(row['reference_context_ids'])
-    return len(reference & set(row['retrieved_context_ids'])) / len(reference)
+    fixed = {row['advisory']} | {b['parent'] for u in row['label'].get('upgrade', []) for b in u['blocked_by']}
+    retrieved = set(row['retrieved_context_ids'])
+    return max(len(reference & retrieved) / len(reference)
+               for reference in (fixed.union(*combo) for combo in product(*chain_options(row, own, pairs))))
 
 
 def s2_apps(row: dict) -> list[dict]:
@@ -207,6 +221,8 @@ def holm(tests: list[dict]) -> None:
 def main():
     run_dir = latest_run_dir()
     rows = load_results(run_dir)
+    own = own_children(json.loads(GRAPH_PATH.read_text()))  # for the chains context recall accepts
+    pairs = {(p['app'], p['vulnerability']): p for p in map(json.loads, GROUND_TRUTH_PATH.open())}
     cache_path = run_dir / 'judge.json'  # {system/id/metric: score}: judged once, reused on every run
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
 
@@ -217,7 +233,7 @@ def main():
             row[metric] = cache.get(judge_key(row, metric)) if kwargs else 0.0
         row['correct'] = CORRECT[row['type']](row) if row['type'] in CORRECT else None
         row['target_correct'] = m1_correct(row, check_blockers=False) if row['type'] == 'M1' else None
-        row['context_recall'] = context_recall(row)
+        row['context_recall'] = context_recall(row, own, pairs)
 
     results = {}
     for system in CONFIG['comparison']['systems']:

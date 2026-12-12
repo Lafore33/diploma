@@ -11,7 +11,8 @@ Methods:
   min-max: Vector RAG: min-max normalize each list, weighted sum
 
 Metrics (higher is better), averaged per question type and then over the types (macro):
-  recall: share of the reference-context ids among the top_k documents (as RAGAS IDBasedContextRecall)
+  recall: share of the reference-context ids among the top_k documents (as RAGAS IDBasedContextRecall); where
+            several equally short chains exist, the one that matches the documents best is the reference
   precision: share of the top_k documents that are reference-context ids (as RAGAS IDBasedContextPrecision)
   ranked: precision@k averaged over the ranks k that hold a reference-context id (RAGAS context precision,
             with "is the id a reference-context id" as the relevance verdict instead of an LLM)
@@ -26,7 +27,9 @@ from langchain_classic.retrievers.ensemble import EnsembleRetriever
 from langchain_core.documents import Document
 from langchain_neo4j.vectorstores.neo4j_vector import remove_lucene_chars
 
+from dataset.config import GRAPH_PATH, GROUND_TRUTH_PATH
 from dataset.corpus.embed_corpus import EMBEDDER
+from dataset.questions.graph_paths import own_children, shortest_paths
 from evaluation.common import CONFIG, ROOT
 from evaluation.vectorrag.main import min_max
 from neo4j_db import Neo4jConnection
@@ -74,6 +77,20 @@ def min_max_sum(vector, keyword, w, c):
     return sorted(scores, key=scores.get, reverse=True)[:TOP]
 
 
+def references(q: dict, own: dict, pairs: dict) -> list[set[str]]:
+    """Every valid reference context: the advisory, blockers and one equally short chain per application."""
+    if q['id'].startswith('T1') or q.get('negative_kind') == 'sibling':  # no chain to choose from
+        return [set(q['reference_context_ids'])]
+    if q.get('negative_kind') == 'other_version':  # the chain leads to the version the application does contain
+        options = [shortest_paths(q['app'], lambda n: own[(q['app'], n)], [q['reference_context_ids'][-1]])]
+    else:
+        found = [pairs[(app, q['advisory'])]
+                 for app in (q['label']['applications'] if q['id'].startswith('S2') else [q['app']])]
+        options = [shortest_paths(p['app'], lambda n: own[(p['app'], n)], p['packages']) for p in found]
+    fixed = {q['advisory']} | {b['parent'] for u in q['label'].get('upgrade', []) for b in u['blocked_by']}
+    return [fixed.union(*combo) for combo in product(*options)]
+
+
 def recall(got, ref):
     return len(set(got) & set(ref)) / len(set(ref))
 
@@ -94,12 +111,13 @@ METHODS = {   # name -> (fusion, settings tried as (candidates, w, c))
 }
 
 
-def evaluate(questions, lists, fuse, setting) -> dict[str, float]:
+def evaluate(questions, lists, refs, fuse, setting) -> dict[str, float]:
     """Macro recall, precision and advisory hit rate: mean per question type (id prefix, e.g. S1), then over types."""
     n, w, c = setting
     per_type = defaultdict(lambda: defaultdict(list))
     for q in questions:
-        got, ref = fuse(*lists[q['id']][n], w, c), q['reference_context_ids']
+        got = fuse(*lists[q['id']][n], w, c)
+        ref = max(refs[q['id']], key=lambda r: recall(got, r))
         scores = per_type[q['id'][:2]]
         scores['recall'].append(recall(got, ref))
         scores['precision'].append(precision(got, ref))
@@ -114,12 +132,15 @@ def main():
     test = [q for q in questions if q['split'] == 'test']
     graph = Neo4jConnection(refresh_schema=False).graph
     lists = {q['id']: search_lists(graph, q['user_input']) for q in questions}
+    own = own_children(json.loads(GRAPH_PATH.read_text()))
+    pairs = {(p['app'], p['vulnerability']): p for p in map(json.loads, GROUND_TRUTH_PATH.open())}
+    refs = {q['id']: references(q, own, pairs) for q in questions}
 
     print(f'Setting chosen by recall on {len(dev)} dev questions, scored on {len(test)} test questions\n')
     print(f"{'method':26} {'setting':16} recall  precision  ranked  advisory")
     for name, (fuse, settings) in METHODS.items():
-        best = max(settings, key=lambda s: evaluate(dev, lists, fuse, s)['recall'])
-        score = evaluate(test, lists, fuse, best)
+        best = max(settings, key=lambda s: evaluate(dev, lists, refs, fuse, s)['recall'])
+        score = evaluate(test, lists, refs, fuse, best)
         setting = ' '.join(f'{k}={v}' for k, v in zip('nwc', best) if v is not None)
         print(f"{name:26} {setting:16} {score['recall']:.3f}   {score['precision']:.3f}      {score['ranked']:.3f}   {score['advisory']:.3f}")
 
