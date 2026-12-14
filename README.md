@@ -277,3 +277,17 @@ Answer correctness on the test split, run `evaluation/results/test/2026-12-08T16
 | Hybrid GraphRAG | 0.90 | 1.00 | 0.69 |
 
 See `evaluation.json` in the run folder for confidence intervals and every other metric.
+
+## Data sources
+
+Package requirements and advisory records were retrieved through the
+[deps.dev API](https://docs.deps.dev/api/v3/) and [OSV.dev](https://osv.dev). The advisory texts
+in `dataset/data/processed/` and `evaluation/results/` come from the following databases, all
+published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+
+- [GitHub Advisory Database](https://github.com/github/advisory-database): GHSA records, 524 of the 542 vulnerabilities
+- [Python Packaging Advisory Database](https://github.com/pypa/advisory-database): PYSEC records
+- [OSS-Fuzz vulnerabilities](https://github.com/google/oss-fuzz-vulns): OSV records
+
+`graph.json` keeps the titles and details as retrieved; the corpus, the questions and the results
+reformat or excerpt them (for example, workarounds without links to patches).
