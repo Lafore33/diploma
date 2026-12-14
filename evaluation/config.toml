@@ -30,7 +30,7 @@ systems = ["vector_rag", "text2cypher", "hybrid_graphrag"]
 results_dir = "evaluation/results"     # relative to the repository root
 
 [scoring]
-# score.py: labels are scored exactly; RAGAS judges the free-text parts
+# evaluate.py: labels are scored exactly; RAGAS judges the free-text parts
 judge_model = "gpt-4.1"
 embedding_model = "text-embedding-3-small"
 concurrency = 8

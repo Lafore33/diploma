@@ -1,36 +1,59 @@
 # realDiploma
 
-A knowledge graph of Python applications, their resolved dependencies and the known
-vulnerabilities affecting them, stored in Neo4j together with text embeddings for retrieval.
+Compares three ways of answering security questions about Python applications with an LLM:
+**Vector RAG**, **Text2Cypher** and **Hybrid GraphRAG**.
+
+The data is a knowledge graph of 20 real Python applications, their fully resolved dependencies
+and the known vulnerabilities (advisories) affecting them, stored in Neo4j together with a text
+corpus and embeddings for retrieval. Questions with known answers are generated from the graph,
+each system answers them, and the answers are scored against the ground truth.
 
 ## Project layout
 
 ```
 realDiploma/
-├── neo4j_db.py               # Neo4j connection shared by all phases (reads .env)
+├── neo4j_db.py               # Neo4j connection shared by all code (reads .env)
 ├── docker-compose.yaml       # local Neo4j 5 with APOC
-└── dataset/                  # phase 1: building the dataset
-    ├── dataset.toml          # what the dataset contains: applications, freeze date, target Python/platform
-    ├── config.py             # all paths; loads dataset.toml and exposes its values
-    ├── collect/              # stage 1: locks, dependencies, vulnerabilities
-    ├── graph/                # stage 2: build graph.json and load it into Neo4j
-    ├── corpus/               # stage 3: text corpus, embeddings, vector index
-    ├── questions/            # evaluation questions generated from the graph
-    └── data/
-        ├── locks/            # <app>.txt, fully resolved dependency locks
-        ├── missing_requirements.txt   # package versions deps.dev has no requirement data for
-        ├── pip_reports/      # pip metadata for those packages (fallback source)
-        └── processed/        # final outputs: graph.json, corpus.jsonl, embeddings, neo4j_schema.txt,
-                              # ground_truth.jsonl, questions/
+├── dataset/                  # part 1: building the dataset
+│   ├── dataset.toml          # what the dataset contains: applications, freeze date, target Python/platform
+│   ├── config.py             # all paths; loads dataset.toml and exposes its values
+│   ├── collect/              # stage 1: locks, dependencies, vulnerabilities
+│   ├── graph/                # stage 2: build graph.json and load it into Neo4j
+│   ├── corpus/               # stage 3: text corpus, embeddings, vector and keyword indexes
+│   ├── questions/            # ground truth and evaluation questions generated from the graph
+│   ├── data_statistics.py    # dataset statistics and charts -> stats/
+│   ├── stats/                # statistics.json, pairs_by_depth.svg, installation_sizes.svg
+│   └── data/
+│       ├── locks/            # <app>.txt, fully resolved dependency locks
+│       ├── missing_requirements.txt   # package versions deps.dev has no requirement data for
+│       ├── pip_reports/      # pip metadata for those packages (fallback source)
+│       └── processed/        # graph.json, corpus.jsonl, embeddings_<model>.jsonl, neo4j_schema.txt,
+│                             # ground_truth.jsonl, questions/
+└── evaluation/               # part 2: comparing the systems
+    ├── config.toml           # LLM, retrieval settings, question split, judge, prices
+    ├── common.py             # shared prompt rules, RAGSystem base class, question loading
+    ├── models.py             # structured answer schema (Answer, Upgrade)
+    ├── vectorrag/            # Vector RAG: hybrid vector + keyword search over the corpus
+    ├── text2cypher/          # Text2Cypher: LLM writes a read-only Cypher query
+    ├── graphrag/             # Hybrid GraphRAG: Vector RAG search + graph traversal from the hits
+    ├── generate_answers.py   # runs every system on every question -> results/<split>/<timestamp>/
+    ├── evaluate.py           # scores the newest run -> evaluation.json
+    ├── compare_fusion.py     # retrieval-only comparison of ways to fuse vector and keyword results
+    └── results/              # committed runs on the test split
 ```
 
+All generated data except the embeddings is committed, so the evaluation can be rerun
+without rebuilding the dataset (see [Quick start](#quick-start)).
+
 ## Setup
+
+Requires Python 3.13+, [uv](https://docs.astral.sh/uv/), Docker and an OpenAI API key.
 
 1. Install dependencies:
    ```bash
    uv sync
    ```
-2. Create `.env` from the template and set `NEO4J_PASSWORD`:
+2. Create `.env` from the template and set `NEO4J_PASSWORD` and `OPENAI_API_KEY`:
    ```bash
    cp .env.example .env
    ```
@@ -39,11 +62,23 @@ realDiploma/
    docker compose up -d
    ```
 
-All commands below are run **from the project root**. Python stages are run as modules
-(`python -m ...`) so that `dataset.*` and `neo4j_db` imports resolve. In PyCharm, use
-"Module name" instead of "Script path" in run configurations.
+All commands below are run **from the project root**. Python code is run as modules
+(`python -m ...`) so that `dataset.*`, `evaluation.*` and `neo4j_db` imports resolve. In PyCharm,
+use "Module name" instead of "Script path" in run configurations.
 
-## Pipeline
+## Quick start
+
+With the committed data, only the Neo4j database and the embeddings need to be rebuilt:
+
+```bash
+uv run python -m dataset.graph.load_graph          # stage 4
+uv run python -m dataset.corpus.embed_corpus       # stage 6, calls the OpenAI embeddings API
+uv run python -m dataset.corpus.load_embeddings    # stage 7
+uv run python -m evaluation.generate_answers
+uv run python -m evaluation.evaluate
+```
+
+## Part 1: dataset
 
 Stages must be run in this order; each one reads the output of the previous.
 
@@ -54,8 +89,11 @@ Stages must be run in this order; each one reads the output of the previous.
 | 3 | `uv run python -m dataset.graph.build_graph` | locks, pip reports | `data/processed/graph.json` | network (deps.dev, OSV) |
 | 4 | `uv run python -m dataset.graph.load_graph` | `graph.json` | Neo4j graph, `data/processed/neo4j_schema.txt` | Neo4j |
 | 5 | `uv run python -m dataset.corpus.build_corpus` | `graph.json` | `data/processed/corpus.jsonl` | — |
-| 6 | `uv run python -m dataset.corpus.embed_corpus` | `corpus.jsonl` | `data/processed/embeddings_<model>.jsonl` | embedding model (downloaded on first run) |
-| 7 | `uv run python -m dataset.corpus.load_embeddings` | corpus, embeddings | `:Document` labels, embeddings and vector index in Neo4j | Neo4j |
+| 6 | `uv run python -m dataset.corpus.embed_corpus` | `corpus.jsonl` | `data/processed/embeddings_<model>.jsonl` | OpenAI API |
+| 7 | `uv run python -m dataset.corpus.load_embeddings` | corpus, embeddings | `:Document` nodes, vector and full-text indexes in Neo4j | Neo4j |
+| 8 | `uv run python -m dataset.questions.ground_truth` | `graph.json` | `data/processed/ground_truth.jsonl` | — |
+| 9 | `uv run python -m dataset.questions.generate_questions` | `graph.json`, ground truth, `questions/annotations.json` | `data/processed/questions/questions.jsonl` | — |
+| – | `uv run python -m dataset.data_statistics` | graph, ground truth, corpus, questions | `dataset/stats/` | — |
 
 ### 1. Generate locks — `collect/generate_locks.py`
 
@@ -93,6 +131,9 @@ withdrawn ones. The result is `data/processed/graph.json` with `packages`, `depe
 - nodes: `PackageVersion` (applications also get `Application`), `Vulnerability`
 - relationships: `DEPENDS_ON {requirement, resolved_in}`, `AFFECTED_BY {fixed_in}`
 
+`resolved_in` lists the applications whose installation contains the edge: a dependency path
+counts for an application only if every edge on it lists that application.
+
 It then checks the database against `graph.json` (node and edge counts, reachable
 application–vulnerability pairs, a few known edge cases) and exits with an error on
 any mismatch. Finally it saves the graph schema to `data/processed/neo4j_schema.txt`
@@ -106,36 +147,133 @@ them to `data/processed/corpus.jsonl`.
 
 ### 6. Embed the corpus — `corpus/embed_corpus.py`
 
-Embeds every document with `MODEL` (currently OpenAI `text-embedding-3-small`, needs
-`OPENAI_API_KEY` in `.env`) and writes
-`data/processed/embeddings_<model>.jsonl`. Changing `MODEL` produces a new file, so
-embeddings from different models can live side by side.
+Embeds every document with `MODEL` (OpenAI `text-embedding-3-small`) and writes
+`data/processed/embeddings_<model>.jsonl` (about 35 MB, not committed). Changing `MODEL`
+produces a new file, so embeddings from different models can live side by side.
 
 ### 7. Load embeddings into Neo4j — `corpus/load_embeddings.py`
 
 Requires stage 4 to have run. Attaches each document's text and embedding to its node,
-adds the `Document` label, (re)creates the `document_embeddings` cosine vector index,
-verifies that every document found its node, and runs a test similarity search.
+adds the `Document` label, (re)creates the `document_embeddings` cosine vector index and the
+`document_text` full-text index, verifies that every document found its node, and runs a test
+search on both indexes.
 
-## Questions
+### 8. Ground truth — `questions/ground_truth.py`
+
+Writes one line per (application, advisory) pair where the application really contains an
+affected package version (reachable through its own `resolved_in` edges): the affected packages,
+the shortest dependency depth and path, and per package the remediation — the smallest fixed
+version above the installed one, and whether it is an `upgrade`, `blocked` (a parent's version
+range excludes it, listed in `blocked_by`) or `no_fix`.
+
+### 9. Questions — `questions/generate_questions.py`
+
+Generates questions from four templates, each with two phrasings:
+
+| Type | Question | Answer field |
+|------|----------|--------------|
+| S1 | Is {app} affected by {advisory}? | `affected` |
+| S2 | Which applications are affected by {advisory}? | `applications` |
+| T1 | What workaround does advisory {advisory} suggest? | `response` (free text) |
+| M1 | {app} contains a package with the vulnerability "{description}". What should it upgrade, and what can it do until then? | `upgrades`, `workaround` |
+
+- S1 "yes" and S2 questions are sampled evenly across dependency depths. S1 "no" questions are
+  hard cases only: the affected version is reachable only through another application's edges
+  (`sibling`), or the application has the package in a version the advisory does not affect
+  (`other_version`).
+- T1 uses advisories with a usable workaround section in their details.
+- M1 describes the vulnerability by its advisory title (`exact`) for half the questions and by a
+  hand-written rephrasing (`rephrased`) for the other half. Rephrasings live in
+  `questions/annotations.json` under `M1_rephrased`; missing ones are written to
+  `questions/to_review.jsonl` to be filled in.
+
+Every question carries its label, a reference answer and the ids of the documents needed to answer
+it (`reference_context_ids`). Questions are split into `dev` and `test`. Sampling is seeded, so
+reruns on the same inputs give the same questions.
+
+### Statistics — `data_statistics.py`
+
+Writes dataset statistics (installation sizes, pairs by depth, question counts, …) to
+`dataset/stats/statistics.json` with two charts.
+
+## Part 2: evaluation
+
+Settings are in `evaluation/config.toml`. All systems answer with `gpt-4.1-mini` (temperature 0)
+in the same structured format (`evaluation/models.py`) and under the same prompt rules
+(`evaluation/common.py`).
+
+### Systems
+
+- **Vector RAG** (`vectorrag/main.py`) — runs the vector and the full-text index, min-max
+  normalizes each list and fuses them with `vector_weight`, and passes the top `top_k` documents
+  to the LLM.
+- **Text2Cypher** (`text2cypher/main.py`) — the LLM writes a Cypher query from the graph schema
+  and examples; queries with write clauses are rejected; on an error the query is retried
+  `max_retries` times with the error shown. The result rows are passed to the answering step.
+- **Hybrid GraphRAG** (`graphrag/main.py`) — the Vector RAG search, plus graph facts: from every
+  advisory and package among the hits, the graph is followed to every application that contains
+  it, with its shortest dependency chain, fixed versions and parents' version ranges.
+
+Each system can be run on its own to print its answers for the configured split:
 
 ```bash
-uv run python -m dataset.questions.generate_questions
+uv run python -m evaluation.vectorrag.main
+uv run python -m evaluation.text2cypher.main
+uv run python -m evaluation.graphrag.main
 ```
 
-Generates template S1 questions ("Is {app} affected by {advisory}?") from `graph.json` and
-`data/processed/ground_truth.jsonl` (every affected application/advisory pair with its shortest
-dependency path) and writes `data/processed/questions/questions_s1.jsonl`, split into dev and test.
-"Yes" questions are sampled evenly across dependency depths; "no" questions are hard cases only:
-the affected version is reachable only through another application's edges (`sibling`), or the
-application has the package in a version the advisory does not affect (`other_version`).
-Sampling is seeded, so reruns on the same inputs give the same questions.
+### Generate answers — `generate_answers.py`
 
-## Rerunning parts of the pipeline
+```bash
+uv run python -m evaluation.generate_answers
+```
 
-- Changed anything in `dataset.toml` → run everything from stage 1.
-- Changed graph building logic → stages 3–7.
-- Changed only corpus texts → stages 5–7.
-- Changed only the embedding model → stages 6–7.
-- Fresh Neo4j database with existing files → stages 4 and 7.
-- Changed `graph.json` or the ground truth → regenerate the questions.
+Runs every system in `[comparison] systems` on every question of `[questions] split` and writes
+`evaluation/results/<split>/<timestamp>/<system>.jsonl` with the answer, structured prediction,
+retrieved contexts, tokens and timings, plus `meta.json` (start time, git commit, config).
+An exception (database down, API limit) stops the run instead of being recorded as an answer.
+
+### Evaluate — `evaluate.py`
+
+```bash
+uv run python -m evaluation.evaluate
+```
+
+Scores the newest run and writes `evaluation.json` next to it:
+
+- **answer correctness** for S1, S2 and M1, checked exactly against the labels (M1 also reported
+  without the `blocked_by` check), S2 precision and per-application recall;
+- **free-text correctness** (T1, M1 workaround) and **faithfulness**, judged by RAGAS with
+  `gpt-4.1`; judge scores are cached in `judge.json` in the run folder, so reruns only judge
+  what is missing;
+- **context recall** and **complete context**: the share of the reference ids among the retrieved ids,
+  and whether all of them were retrieved; where several equally short dependency chains exist, the
+  one that matches the retrieved ids best counts (T1 and `sibling` questions are not measured);
+- cost, tokens and latency per question type, and all metrics by dependency depth;
+- 95% confidence intervals (Wilson for yes/no measures, percentile bootstrap for scores), and paired
+  exact McNemar tests between systems with Holm correction.
+
+### Fusion comparison — `compare_fusion.py`
+
+```bash
+uv run python -m evaluation.compare_fusion
+```
+
+Retrieval only, no answer generation: compares three ways of merging the vector and keyword lists
+(LangChain's naive hybrid, weighted reciprocal rank fusion, min-max weighted sum) over candidate
+counts and weights, by recall and precision against the reference context ids. The best setting
+per method is picked by dev recall and reported on test. This is how `candidates` and `vector_weight`
+in `config.toml` were chosen. Needs Neo4j and the OpenAI API (the questions are embedded for the
+vector search).
+
+### Results
+
+Answer correctness on the test split, run `evaluation/results/test/2026-12-08T16-11-25`:
+
+| System | S1 (n=61) | S2 (n=30) | M1 (n=29) |
+|--------|-----------|-----------|-----------|
+| Vector RAG | 0.69 | 0.43 | 0.45 |
+| Text2Cypher | 0.97 | 1.00 | 0.48 |
+| Hybrid GraphRAG | 0.90 | 1.00 | 0.69 |
+
+See `evaluation.json` in the run folder for confidence intervals and every other metric.
