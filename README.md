@@ -1,4 +1,4 @@
-# realDiploma
+# ViNE: Comparing Vector RAG, Text2Cypher and GraphRAG for Vulnerabilities in Nested Dependencies
 
 Compares three ways of answering security questions about Python applications with an LLM:
 **Vector RAG**, **Text2Cypher** and **Hybrid GraphRAG**.
@@ -11,7 +11,7 @@ each system answers them, and the answers are scored against the ground truth.
 ## Project layout
 
 ```
-realDiploma/
+ViNE/
 ├── neo4j_db.py               # Neo4j connection shared by all code (reads .env)
 ├── docker-compose.yaml       # local Neo4j 5 with APOC
 ├── dataset/                  # part 1: building the dataset
