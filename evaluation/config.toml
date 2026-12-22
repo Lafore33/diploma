@@ -2,8 +2,9 @@
 # Change values here, not in the code; every approach reads the same file, so they stay comparable.
 
 [llm]
-model = "gpt-4.1-mini"
+model = "gpt-6-luna"             # first run: gpt-4.1-mini, without reasoning_effort
 temperature = 0
+reasoning_effort = "none"        # like gpt-4.1-mini, which does not reason; temperature 0 also requires it
 
 [retrieval]
 # Vector search, shared by Vector RAG and the hybrid approach
@@ -31,12 +32,13 @@ results_dir = "evaluation/results"     # relative to the repository root
 
 [scoring]
 # evaluate.py: labels are scored exactly; RAGAS judges the free-text parts
-judge_model = "gpt-4.1"
+judge_model = "gpt-6.2-sol"
+judge_reasoning_effort = "medium"
 embedding_model = "text-embedding-3-small"
 concurrency = 8
 
 [analysis]
 bootstrap_samples = 10000
 seed = 0
-input_price_per_million = 0.40     # gpt-4.1-mini, USD
-output_price_per_million = 1.60
+input_price_per_million = 0.10     # gpt-6-luna, USD (gpt-4.1-mini: 0.40 and 1.60)
+output_price_per_million = 0.50

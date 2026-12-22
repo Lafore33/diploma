@@ -198,7 +198,8 @@ Writes dataset statistics (installation sizes, pairs by depth, question counts, 
 
 ## Part 2: evaluation
 
-Settings are in `evaluation/config.toml`. All systems answer with `gpt-4.1-mini` (temperature 0)
+Settings are in `evaluation/config.toml`. All systems answer with the same model
+(the newest run: `gpt-6-luna` without reasoning, an earlier one: `gpt-4.1-mini`; temperature 0)
 in the same structured format (`evaluation/models.py`) and under the same prompt rules
 (`evaluation/common.py`).
 
@@ -244,8 +245,8 @@ Scores the newest run and writes `evaluation.json` next to it:
 - **answer correctness** for S1, S2 and M1, checked exactly against the labels (M1 also reported
   without the `blocked_by` check), S2 precision and per-application recall;
 - **free-text correctness** (T1, M1 workaround) and **faithfulness**, judged by RAGAS with
-  `gpt-4.1`; judge scores are cached in `judge.json` in the run folder, so reruns only judge
-  what is missing;
+  `gpt-6.2-sol`; scores are cached in the run folder in one file per judge (`judge_<model>.json`),
+  so reruns only judge what is missing;
 - **context recall** and **complete context**: the share of the reference ids among the retrieved ids,
   and whether all of them were retrieved; where several equally short dependency chains exist, the
   one that matches the retrieved ids best counts (T1 and `sibling` questions are not measured);

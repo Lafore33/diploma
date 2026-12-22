@@ -50,7 +50,9 @@ class RAGSystem:
 
     def __init__(self):
         self.config = CONFIG
-        self.llm = ChatOpenAI(model=CONFIG['llm']['model'], temperature=CONFIG['llm']['temperature'])
+        self.llm = ChatOpenAI(model=CONFIG['llm']['model'], temperature=CONFIG['llm']['temperature'],
+                              reasoning_effort=CONFIG['llm'].get('reasoning_effort'),
+                              use_responses_api=False)  # LangChain would switch APIs for gpt-6 models
         prompt = ChatPromptTemplate.from_messages([
             ('system', f"{self.intro}\n\n{DOMAIN_RULES}\n\n{self.context_label}:\n{{context}}"),
             ('human', '{question}'),

@@ -141,7 +141,7 @@ def judge_inputs(row: dict) -> dict:
                                            'reference': row['reference']}
     elif row['type'] == 'M1':  # only the workaround field: the upgrade part is scored exactly
         workaround = row['prediction'].get('workaround')
-        if workaround and workaround.strip().lower() == 'none':
+        if workaround and workaround.strip(' .').lower() == 'none':
             workaround = NO_WORKAROUND  # the answer schema asks for "none" when the advisory gives no workaround
         inputs['free_text_correctness'] = workaround and {
             'user_input': row['question'], 'response': workaround,
@@ -158,7 +158,8 @@ async def run_judge(rows: list[dict], cache: dict, path) -> None:
 
     settings = CONFIG['scoring']
     client = AsyncOpenAI()
-    llm = llm_factory(settings['judge_model'], client=client, max_tokens=4096)
+    llm = llm_factory(settings['judge_model'], client=client)
+    llm.model_args = {'max_completion_tokens': 16384, 'reasoning_effort': settings['judge_reasoning_effort']}
     embeddings = embedding_factory('openai', model=settings['embedding_model'], client=client, interface='modern')
     metrics = {'faithfulness': Faithfulness(llm=llm),
                'free_text_correctness': AnswerCorrectness(llm=llm, embeddings=embeddings)}
@@ -171,7 +172,7 @@ async def run_judge(rows: list[dict], cache: dict, path) -> None:
         async with limit:
             try:
                 value = (await metrics[metric].ascore(**kwargs)).value
-            except Exception as e:  # leave it out of the cache, so the next --judge run retries it
+            except Exception as e:
                 print(f'  {judge_key(row, metric)} failed: {type(e).__name__}: {e}')
                 return
         cache[judge_key(row, metric)] = None if math.isnan(value) else value  # NaN: no statements in the answer
@@ -223,7 +224,8 @@ def main():
     rows = load_results(run_dir)
     own = own_children(json.loads(GRAPH_PATH.read_text()))  # for the chains context recall accepts
     pairs = {(p['app'], p['vulnerability']): p for p in map(json.loads, GROUND_TRUTH_PATH.open())}
-    cache_path = run_dir / 'judge.json'  # {system/id/metric: score}: judged once, reused on every run
+    # {system/id/metric: score}: judged once, reused on every run; one file per judge, so their scores never mix
+    cache_path = run_dir / f"judge_{CONFIG['scoring']['judge_model']}.json"
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
 
     asyncio.run(run_judge(rows, cache, cache_path))
