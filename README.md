@@ -269,15 +269,19 @@ vector search).
 
 ### Results
 
-Answer correctness on the test split, run `evaluation/results/test/2026-12-08T16-11-25`:
+Answer correctness on the test split, for `gpt-6-luna` (run `2026-12-22T13-43-12`) /
+`gpt-4.1-mini` (run `2026-12-08T16-11-25`):
 
 | System | S1 (n=61) | S2 (n=30) | M1 (n=29) |
 |--------|-----------|-----------|-----------|
-| Vector RAG | 0.69 | 0.43 | 0.45 |
-| Text2Cypher | 0.97 | 1.00 | 0.48 |
-| Hybrid GraphRAG | 0.90 | 1.00 | 0.69 |
+| Vector RAG | 0.54 / 0.69 | 0.33 / 0.43 | 0.59 / 0.45 |
+| Text2Cypher | 0.92 / 0.97 | 1.00 / 1.00 | 0.66 / 0.48 |
+| Hybrid GraphRAG | 0.79 / 0.90 | 1.00 / 1.00 | 0.83 / 0.69 |
 
-See `evaluation.json` in the run folder for confidence intervals and every other metric.
+Both runs are scored by `gpt-6.2-sol`. The `meta.json` of the `gpt-4.1-mini` run still names
+`gpt-4.1`, the judge configured at the time; the run was judged again later.
+
+See `evaluation.json` in the run folders for confidence intervals and every other metric.
 
 ## Data sources
 
